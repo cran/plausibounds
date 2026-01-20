@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+<meta charset="utf-8" />
+<meta name="generator" content="pandoc" />
+<meta http-equiv="X-UA-Compatible" content="IE=EDGE" />
+
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+
+
+<title>Introduction to plausibounds: Computing Plausible Bounds for dynamic effect plots</title>
+
+<script>// Pandoc 2.9 adds attributes on both header and div. We remove the former (to
+// be compatible with the behavior of Pandoc < 2.8).
+document.addEventListener('DOMContentLoaded', function(e) {
+  var hs = document.querySelectorAll("div.section[class*='level'] > :first-child");
+  var i, h, a;
+  for (i = 0; i < hs.length; i++) {
+    h = hs[i];
+    if (!/^h[1-6]$/i.test(h.tagName)) continue;  // it should be a header h1-h6
+    a = h.attributes;
+    while (a.length > 0) h.removeAttribute(a[0].name);
+  }
+});
+</script>
+
+<style type="text/css">
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+span.underline{text-decoration: underline;}
+div.column{display: inline-block; vertical-align: top; width: 50%;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+</style>
+
+
+
+<style type="text/css">
+code {
+white-space: pre;
+}
+.sourceCode {
+overflow: visible;
+}
+</style>
+<style type="text/css" data-origin="pandoc">
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+{ counter-reset: source-line 0; }
+pre.numberSource code > span
+{ position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+{ content: counter(source-line);
+position: relative; left: -1em; text-align: right; vertical-align: baseline;
+border: none; display: inline-block;
+-webkit-touch-callout: none; -webkit-user-select: none;
+-khtml-user-select: none; -moz-user-select: none;
+-ms-user-select: none; user-select: none;
+padding: 0 4px; width: 4em;
+color: #aaaaaa;
+}
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa; padding-left: 4px; }
+div.sourceCode
+{ }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } 
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.at { color: #7d9029; } 
+code span.bn { color: #40a070; } 
+code span.bu { color: #008000; } 
+code span.cf { color: #007020; font-weight: bold; } 
+code span.ch { color: #4070a0; } 
+code span.cn { color: #880000; } 
+code span.co { color: #60a0b0; font-style: italic; } 
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.do { color: #ba2121; font-style: italic; } 
+code span.dt { color: #902000; } 
+code span.dv { color: #40a070; } 
+code span.er { color: #ff0000; font-weight: bold; } 
+code span.ex { } 
+code span.fl { color: #40a070; } 
+code span.fu { color: #06287e; } 
+code span.im { color: #008000; font-weight: bold; } 
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.kw { color: #007020; font-weight: bold; } 
+code span.op { color: #666666; } 
+code span.ot { color: #007020; } 
+code span.pp { color: #bc7a00; } 
+code span.sc { color: #4070a0; } 
+code span.ss { color: #bb6688; } 
+code span.st { color: #4070a0; } 
+code span.va { color: #19177c; } 
+code span.vs { color: #4070a0; } 
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } 
+</style>
+<script>
+// apply pandoc div.sourceCode style to pre.sourceCode instead
+(function() {
+  var sheets = document.styleSheets;
+  for (var i = 0; i < sheets.length; i++) {
+    if (sheets[i].ownerNode.dataset["origin"] !== "pandoc") continue;
+    try { var rules = sheets[i].cssRules; } catch (e) { continue; }
+    var j = 0;
+    while (j < rules.length) {
+      var rule = rules[j];
+      // check if there is a div.sourceCode rule
+      if (rule.type !== rule.STYLE_RULE || rule.selectorText !== "div.sourceCode") {
+        j++;
+        continue;
+      }
+      var style = rule.style.cssText;
+      // check if color or background-color is set
+      if (rule.style.color === '' && rule.style.backgroundColor === '') {
+        j++;
+        continue;
+      }
+      // replace div.sourceCode by a pre.sourceCode rule
+      sheets[i].deleteRule(j);
+      sheets[i].insertRule('pre.sourceCode{' + style + '}', j);
+    }
+  }
+})();
+</script>
+
+
+
+
+<style type="text/css">body {
+background-color: #fff;
+margin: 1em auto;
+max-width: 700px;
+overflow: visible;
+padding-left: 2em;
+padding-right: 2em;
+font-family: "Open Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+font-size: 14px;
+line-height: 1.35;
+}
+#TOC {
+clear: both;
+margin: 0 0 10px 10px;
+padding: 4px;
+width: 400px;
+border: 1px solid #CCCCCC;
+border-radius: 5px;
+background-color: #f6f6f6;
+font-size: 13px;
+line-height: 1.3;
+}
+#TOC .toctitle {
+font-weight: bold;
+font-size: 15px;
+margin-left: 5px;
+}
+#TOC ul {
+padding-left: 40px;
+margin-left: -1.5em;
+margin-top: 5px;
+margin-bottom: 5px;
+}
+#TOC ul ul {
+margin-left: -2em;
+}
+#TOC li {
+line-height: 16px;
+}
+table {
+margin: 1em auto;
+border-width: 1px;
+border-color: #DDDDDD;
+border-style: outset;
+border-collapse: collapse;
+}
+table th {
+border-width: 2px;
+padding: 5px;
+border-style: inset;
+}
+table td {
+border-width: 1px;
+border-style: inset;
+line-height: 18px;
+padding: 5px 5px;
+}
+table, table th, table td {
+border-left-style: none;
+border-right-style: none;
+}
+table thead, table tr.even {
+background-color: #f7f7f7;
+}
+p {
+margin: 0.5em 0;
+}
+blockquote {
+background-color: #f6f6f6;
+padding: 0.25em 0.75em;
+}
+hr {
+border-style: solid;
+border: none;
+border-top: 1px solid #777;
+margin: 28px 0;
+}
+dl {
+margin-left: 0;
+}
+dl dd {
+margin-bottom: 13px;
+margin-left: 13px;
+}
+dl dt {
+font-weight: bold;
+}
+ul {
+margin-top: 0;
+}
+ul li {
+list-style: circle outside;
+}
+ul ul {
+margin-bottom: 0;
+}
+pre, code {
+background-color: #f7f7f7;
+border-radius: 3px;
+color: #333;
+white-space: pre-wrap; 
+}
+pre {
+border-radius: 3px;
+margin: 5px 0px 10px 0px;
+padding: 10px;
+}
+pre:not([class]) {
+background-color: #f7f7f7;
+}
+code {
+font-family: Consolas, Monaco, 'Courier New', monospace;
+font-size: 85%;
+}
+p > code, li > code {
+padding: 2px 0px;
+}
+div.figure {
+text-align: center;
+}
+img {
+background-color: #FFFFFF;
+padding: 2px;
+border: 1px solid #DDDDDD;
+border-radius: 3px;
+border: 1px solid #CCCCCC;
+margin: 0 5px;
+}
+h1 {
+margin-top: 0;
+font-size: 35px;
+line-height: 40px;
+}
+h2 {
+border-bottom: 4px solid #f7f7f7;
+padding-top: 10px;
+padding-bottom: 2px;
+font-size: 145%;
+}
+h3 {
+border-bottom: 2px solid #f7f7f7;
+padding-top: 10px;
+font-size: 120%;
+}
+h4 {
+border-bottom: 1px solid #f7f7f7;
+margin-left: 8px;
+font-size: 105%;
+}
+h5, h6 {
+border-bottom: 1px solid #ccc;
+font-size: 105%;
+}
+a {
+color: #0033dd;
+text-decoration: none;
+}
+a:hover {
+color: #6666ff; }
+a:visited {
+color: #800080; }
+a:visited:hover {
+color: #BB00BB; }
+a[href^="http:"] {
+text-decoration: underline; }
+a[href^="https:"] {
+text-decoration: underline; }
+
+code > span.kw { color: #555; font-weight: bold; } 
+code > span.dt { color: #902000; } 
+code > span.dv { color: #40a070; } 
+code > span.bn { color: #d14; } 
+code > span.fl { color: #d14; } 
+code > span.ch { color: #d14; } 
+code > span.st { color: #d14; } 
+code > span.co { color: #888888; font-style: italic; } 
+code > span.ot { color: #007020; } 
+code > span.al { color: #ff0000; font-weight: bold; } 
+code > span.fu { color: #900; font-weight: bold; } 
+code > span.er { color: #a61717; background-color: #e3d2d2; } 
+</style>
+
+
+
+
+</head>
+
+<body>
+
+
+
+
+<h1 class="title toc-ignore">Introduction to plausibounds: Computing
+Plausible Bounds for dynamic effect plots</h1>
+
+
+
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="fu">library</span>(plausibounds)</span>
+<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a><span class="fu">library</span>(ggplot2)</span></code></pre></div>
+<div id="dynamic-effect-plots" class="section level2">
+<h2>Dynamic Effect Plots</h2>
+<p>To understand the dynamic effects of a policy, it is common to
+summarize estimated effects over time in a dynamic effect (or
+event-study) plot. For example, a macroeconomist may estimate the
+response of the Consumer Price Index to a monetary shock via local
+projections, or a microeconomist may estimate the response of labor
+market outcomes to a change in welfare policies via distributed lag
+models.</p>
+</div>
+<div id="overview" class="section level2">
+<h2>Overview</h2>
+<p>The <code>plausibounds</code> package provides simple additions to
+standard visualizations of dynamic treatment effects aimed at enhancing
+their informativeness following <a href="https://simonfreyaldenhoven.github.io/papers/Plausible_bounds.pdf">Freyaldenhoven
+and Hansen (2026)</a>. In particular, it provides functionality to:</p>
+<ul>
+<li><p>include joint hypothesis tests and summary measures that are
+often of direct interest alongside the standard event-study
+plot.</p></li>
+<li><p>compute a smooth approximation to the treatment-effect path from
+a prespecified, economically motivated class and produces corresponding
+confidence regions. The resulting intervals can be substantially tighter
+than conventional uniform bands while maintaining formal coverage
+guarantees through post-selection inference (Berk et
+al. [2013]).</p></li>
+</ul>
+</div>
+<div id="background" class="section level2">
+<h2>Background</h2>
+<p>We write <span class="math inline">\(\theta=(\beta^{pre&#39;},\beta&#39;)&#39;\)</span>
+for the <span class="math inline">\(p \times 1\)</span> vector that
+collects the elements of the dynamic treatment effect path depicted on
+the dynamic effect plot. Here, <span class="math inline">\(\beta_{pre} =
+\{\beta^{pre}_h\}_{h={-L}}^{-1}\)</span> denotes the displayed pre-event
+effects, <span class="math inline">\(\beta=\{\beta_h\}_{h={1}}^{H}\)</span> collects
+the dynamic treatment effect path after the event up to the fixed
+maximum horizon of interest <span class="math inline">\(H\)</span>, and
+thus <span class="math inline">\(p = H+L\)</span>. We assume access to
+point estimates of the parameters <span class="math inline">\(\theta_h\)</span>, denoted by <span class="math inline">\(\hat{\theta}_h\)</span>, that correspond to the
+cumulative effect of the policy at horizon <span class="math inline">\(h\)</span> relative to period 0. Throughout, we
+assume the vector that collects the estimated dynamic treatment effect
+path, <span class="math inline">\(\hat\theta\)</span>, satisfies <span class="math inline">\(\hat\theta \sim N(\theta,V_{\theta})\)</span> and
+that we have access to the covariance matrix <span class="math inline">\(V_{\theta}\)</span>. Leading examples to obtain
+such estimates include distributed lag models, local projections, and
+event studies.</p>
+<p>The package takes <span class="math inline">\(\hat{\theta}\)</span>
+and <span class="math inline">\(\hat{V}_{\theta}\)</span> as input.</p>
+</div>
+<div id="choosing-the-surrogate-model" class="section level2">
+<h2>Choosing the surrogate model</h2>
+<p>The main contribution is to include new visual elements meant to
+depict approximations to the underlying effect path constrained to
+exhibit economically and statistically plausible shapes. Intuitively,
+these elements formalize “visual data snooping”: Our proposal
+approximates looking at a dynamic effect plot and then choosing a
+specification that “captures the main dynamics.” This specification
+should a) provide a notion of valid inference that explicitly accounts
+for the data-dependent choice of specification and b) use the full
+covariance structure of the estimates when choosing the
+specification.</p>
+<p>Specifically, we construct <em>restricted estimates</em> and
+<em>plausible bounds</em> by using data-driven regularization to select
+an approximation to the treatment path from a pre-specified class of
+models. We consider a default universe of approximations motivated by a
+preference for (1) smooth dynamics that (2) eventually die out. The
+restricted estimates are the resulting regularized point estimates of
+the treatment path. Our plausible bounds are sup-t bands under the
+selected approximation, adjusted to account for data-dependent selection
+using Berk et al.’s [2013] post-selection inference (PoSI).</p>
+<p>Intuitively, the plausible bounds represent a compromise between
+inference under no restrictions — which may yield very wide confidence
+intervals — and inference based on a single, prespecified model that
+does not adapt to the data and may therefore be overly restrictive.</p>
+<p>For the technical details, see Section 3 of Freyaldenhoven and Hansen
+(2026).</p>
+</div>
+<div id="basic-usage" class="section level2">
+<h2>Basic Usage</h2>
+<p>Let’s start by examining the structure of the example datasets
+included in the package:</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a><span class="co"># Load example datasets</span></span>
+<span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a><span class="fu">data</span>(estimates_smooth)</span>
+<span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a><span class="fu">data</span>(var_smooth)</span>
+<span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a></span>
+<span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a><span class="co"># Examine the data structures</span></span>
+<span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a><span class="fu">print</span>(estimates_smooth)</span>
+<span id="cb2-7"><a href="#cb2-7" tabindex="-1"></a><span class="co">#&gt;  [1] -0.17482676 -0.02004318 -0.10031844  0.07229334 -0.31769306  0.01454694  0.06322594</span></span>
+<span id="cb2-8"><a href="#cb2-8" tabindex="-1"></a><span class="co">#&gt;  [8] -0.04186633  0.12340034 -0.04534908 -0.16169097 -0.20259667 -0.03298893 -0.02878808</span></span>
+<span id="cb2-9"><a href="#cb2-9" tabindex="-1"></a><span class="co">#&gt; [15] -0.11865547 -0.33781817 -0.04988252 -0.23286451 -0.34721788 -0.31989801 -0.37015145</span></span>
+<span id="cb2-10"><a href="#cb2-10" tabindex="-1"></a><span class="co">#&gt; [22] -0.18439333 -0.08283743 -0.06628430  0.07793498 -0.16041782  0.08020676 -0.26365956</span></span>
+<span id="cb2-11"><a href="#cb2-11" tabindex="-1"></a><span class="co">#&gt; [29] -0.09156697 -0.08646877  0.17552747 -0.26331948  0.26817909  0.21390666  0.02886865</span></span>
+<span id="cb2-12"><a href="#cb2-12" tabindex="-1"></a><span class="co">#&gt; [36] -0.03854033 -0.17947818 -0.04629705 -0.26782818  0.03586062  0.17248994 -0.01214121</span></span>
+<span id="cb2-13"><a href="#cb2-13" tabindex="-1"></a><span class="co">#&gt; [43] -0.08781408  0.12013731</span></span>
+<span id="cb2-14"><a href="#cb2-14" tabindex="-1"></a><span class="fu">print</span>(var_smooth[<span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>, <span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>])</span>
+<span id="cb2-15"><a href="#cb2-15" tabindex="-1"></a><span class="co">#&gt;            [,1]       [,2]       [,3]       [,4]</span></span>
+<span id="cb2-16"><a href="#cb2-16" tabindex="-1"></a><span class="co">#&gt; [1,] 0.01981023 0.00000000 0.00000000 0.00000000</span></span>
+<span id="cb2-17"><a href="#cb2-17" tabindex="-1"></a><span class="co">#&gt; [2,] 0.00000000 0.01981023 0.00000000 0.00000000</span></span>
+<span id="cb2-18"><a href="#cb2-18" tabindex="-1"></a><span class="co">#&gt; [3,] 0.00000000 0.00000000 0.01981023 0.00000000</span></span>
+<span id="cb2-19"><a href="#cb2-19" tabindex="-1"></a><span class="co">#&gt; [4,] 0.00000000 0.00000000 0.00000000 0.01981023</span></span></code></pre></div>
+<p>The <code>estimates_smooth</code> vector contains 36 treatment effect
+estimates at different horizons and 8 preperiods. The
+<code>var_smooth</code> matrix is a diagonal variance matrix with no
+correlation between periods.</p>
+<div id="example-1-no-correlation-estimates" class="section level3">
+<h3>Example 1: No Correlation Estimates</h3>
+<p>A simple case uses the <code>plausible_bounds()</code> function with
+just the estimates and variance. The <code>alpha</code> parameter
+controls the confidence level (default is 0.05 for 95% confidence):</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a><span class="co"># Remove pretrends from the example dataset</span></span>
+<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a>estimates_smooth_nopretrends <span class="ot">&lt;-</span> estimates_smooth[<span class="dv">9</span><span class="sc">:</span><span class="dv">44</span>]</span>
+<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a>var_smooth_nopretrends <span class="ot">&lt;-</span> var_smooth[<span class="dv">9</span><span class="sc">:</span><span class="dv">44</span>, <span class="dv">9</span><span class="sc">:</span><span class="dv">44</span>]</span>
+<span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a></span>
+<span id="cb3-5"><a href="#cb3-5" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">916</span>)</span>
+<span id="cb3-6"><a href="#cb3-6" tabindex="-1"></a></span>
+<span id="cb3-7"><a href="#cb3-7" tabindex="-1"></a>pb <span class="ot">&lt;-</span> <span class="fu">plausible_bounds</span>(</span>
+<span id="cb3-8"><a href="#cb3-8" tabindex="-1"></a>  <span class="at">estimates =</span> estimates_smooth_nopretrends,</span>
+<span id="cb3-9"><a href="#cb3-9" tabindex="-1"></a>  <span class="at">var =</span> var_smooth_nopretrends</span>
+<span id="cb3-10"><a href="#cb3-10" tabindex="-1"></a>)</span></code></pre></div>
+<p>The returned object is a list containing the bounds, test statistics,
+and metadata. The <code>summary()</code> method extracts the key results
+in a tabular format, showing the horizon, unrestricted estimates,
+restricted estimates, and restricted/plausible bounds for that path:</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a><span class="fu">summary</span>(pb)</span>
+<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a><span class="co">#&gt; Summary of Plausible Bounds Results</span></span>
+<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a><span class="co">#&gt; -----------------------------------</span></span>
+<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a><span class="co">#&gt;  horizon unrestr_est   restr_est restr_lower   restr_upper</span></span>
+<span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a><span class="co">#&gt;        1  0.12340034  0.05029379  -0.2819062  0.3824937460</span></span>
+<span id="cb4-7"><a href="#cb4-7" tabindex="-1"></a><span class="co">#&gt;        2 -0.04534908 -0.01242527  -0.2383862  0.2135356269</span></span>
+<span id="cb4-8"><a href="#cb4-8" tabindex="-1"></a><span class="co">#&gt;        3 -0.16169097 -0.06083759  -0.2497435  0.1280683432</span></span>
+<span id="cb4-9"><a href="#cb4-9" tabindex="-1"></a><span class="co">#&gt;        4 -0.20259667 -0.09671456  -0.2846543  0.0912251951</span></span>
+<span id="cb4-10"><a href="#cb4-10" tabindex="-1"></a><span class="co">#&gt;        5 -0.03298893 -0.12450103  -0.3145739  0.0655718329</span></span>
+<span id="cb4-11"><a href="#cb4-11" tabindex="-1"></a><span class="co">#&gt;        6 -0.02878808 -0.14990419  -0.3364671  0.0366587226</span></span>
+<span id="cb4-12"><a href="#cb4-12" tabindex="-1"></a><span class="co">#&gt;        7 -0.11865547 -0.17627685  -0.3569812  0.0044275218</span></span>
+<span id="cb4-13"><a href="#cb4-13" tabindex="-1"></a><span class="co">#&gt;        8 -0.33781817 -0.20310332  -0.3800159 -0.0261907316</span></span>
+<span id="cb4-14"><a href="#cb4-14" tabindex="-1"></a><span class="co">#&gt;        9 -0.04988252 -0.22699284  -0.4032329 -0.0507527284</span></span>
+<span id="cb4-15"><a href="#cb4-15" tabindex="-1"></a><span class="co">#&gt;       10 -0.23286451 -0.24373054  -0.4200712 -0.0673898602</span></span>
+<span id="cb4-16"><a href="#cb4-16" tabindex="-1"></a><span class="co">#&gt;       11 -0.34721788 -0.24771659  -0.4212750 -0.0741582231</span></span>
+<span id="cb4-17"><a href="#cb4-17" tabindex="-1"></a><span class="co">#&gt;       12 -0.31989801 -0.23460638  -0.3994920 -0.0697207151</span></span>
+<span id="cb4-18"><a href="#cb4-18" tabindex="-1"></a><span class="co">#&gt;       13 -0.37015145 -0.20399763  -0.3533966 -0.0545986686</span></span>
+<span id="cb4-19"><a href="#cb4-19" tabindex="-1"></a><span class="co">#&gt;       14 -0.18439333 -0.16031714  -0.2899628 -0.0306714682</span></span>
+<span id="cb4-20"><a href="#cb4-20" tabindex="-1"></a><span class="co">#&gt;       15 -0.08283743 -0.11228840  -0.2247302  0.0001534093</span></span>
+<span id="cb4-21"><a href="#cb4-21" tabindex="-1"></a><span class="co">#&gt;       16 -0.06628430 -0.06984725  -0.1753613  0.0356668159</span></span>
+<span id="cb4-22"><a href="#cb4-22" tabindex="-1"></a><span class="co">#&gt;       17  0.07793498 -0.04085456  -0.1491331  0.0674239406</span></span>
+<span id="cb4-23"><a href="#cb4-23" tabindex="-1"></a><span class="co">#&gt;       18 -0.16041782 -0.02840299  -0.1404036  0.0835976484</span></span>
+<span id="cb4-24"><a href="#cb4-24" tabindex="-1"></a><span class="co">#&gt;       19  0.08020676 -0.02831138  -0.1403457  0.0837229598</span></span>
+<span id="cb4-25"><a href="#cb4-25" tabindex="-1"></a><span class="co">#&gt;       20 -0.26365956 -0.02835239  -0.1403724  0.0836676028</span></span>
+<span id="cb4-26"><a href="#cb4-26" tabindex="-1"></a><span class="co">#&gt;       21 -0.09156697 -0.02833664  -0.1403591  0.0836857875</span></span>
+<span id="cb4-27"><a href="#cb4-27" tabindex="-1"></a><span class="co">#&gt;       22 -0.08646877 -0.02831674  -0.1403418  0.0837083322</span></span>
+<span id="cb4-28"><a href="#cb4-28" tabindex="-1"></a><span class="co">#&gt;       23  0.17552747 -0.02829484  -0.1403223  0.0837325884</span></span>
+<span id="cb4-29"><a href="#cb4-29" tabindex="-1"></a><span class="co">#&gt;       24 -0.26331948 -0.02828204  -0.1403116  0.0837475459</span></span>
+<span id="cb4-30"><a href="#cb4-30" tabindex="-1"></a><span class="co">#&gt;       25  0.26817909 -0.02825973  -0.1402913  0.0837717986</span></span>
+<span id="cb4-31"><a href="#cb4-31" tabindex="-1"></a><span class="co">#&gt;       26  0.21390666 -0.02824996  -0.1402832  0.0837833347</span></span>
+<span id="cb4-32"><a href="#cb4-32" tabindex="-1"></a><span class="co">#&gt;       27  0.02886865 -0.02825026  -0.1402851  0.0837846091</span></span>
+<span id="cb4-33"><a href="#cb4-33" tabindex="-1"></a><span class="co">#&gt;       28 -0.03854033 -0.02825289  -0.1402892  0.0837833833</span></span>
+<span id="cb4-34"><a href="#cb4-34" tabindex="-1"></a><span class="co">#&gt;       29 -0.17947818 -0.02825500  -0.1402925  0.0837824990</span></span>
+<span id="cb4-35"><a href="#cb4-35" tabindex="-1"></a><span class="co">#&gt;       30 -0.04629705 -0.02825160  -0.1402902  0.0837869721</span></span>
+<span id="cb4-36"><a href="#cb4-36" tabindex="-1"></a><span class="co">#&gt;       31 -0.26782818 -0.02824739  -0.1402869  0.0837920882</span></span>
+<span id="cb4-37"><a href="#cb4-37" tabindex="-1"></a><span class="co">#&gt;       32  0.03586062 -0.02823508  -0.1402753  0.0838051515</span></span>
+<span id="cb4-38"><a href="#cb4-38" tabindex="-1"></a><span class="co">#&gt;       33  0.17248994 -0.02822505  -0.1402659  0.0838157745</span></span>
+<span id="cb4-39"><a href="#cb4-39" tabindex="-1"></a><span class="co">#&gt;       34 -0.01214121 -0.02822171  -0.1402630  0.0838195628</span></span>
+<span id="cb4-40"><a href="#cb4-40" tabindex="-1"></a><span class="co">#&gt;       35 -0.08781408 -0.02821898  -0.1402605  0.0838225786</span></span>
+<span id="cb4-41"><a href="#cb4-41" tabindex="-1"></a><span class="co">#&gt;       36  0.12013731 -0.02821446  -0.1402562  0.0838272497</span></span></code></pre></div>
+<p>For a more detailed view of the object structure:</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a><span class="fu">str</span>(pb)</span>
+<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a><span class="co">#&gt; List of 8</span></span>
+<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a><span class="co">#&gt;  $ alpha                     : num 0.05</span></span>
+<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a><span class="co">#&gt;  $ preperiods                : num 0</span></span>
+<span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a><span class="co">#&gt;  $ wald_test                 :List of 1</span></span>
+<span id="cb5-6"><a href="#cb5-6" tabindex="-1"></a><span class="co">#&gt;   ..$ post:List of 2</span></span>
+<span id="cb5-7"><a href="#cb5-7" tabindex="-1"></a><span class="co">#&gt;   .. ..$ statistic: num 62.9</span></span>
+<span id="cb5-8"><a href="#cb5-8" tabindex="-1"></a><span class="co">#&gt;   .. ..$ p_value  : num 0.00368</span></span>
+<span id="cb5-9"><a href="#cb5-9" tabindex="-1"></a><span class="co">#&gt;  $ restricted_bounds         :&#39;data.frame&#39;:  36 obs. of  5 variables:</span></span>
+<span id="cb5-10"><a href="#cb5-10" tabindex="-1"></a><span class="co">#&gt;   ..$ horizon    : int [1:36] 1 2 3 4 5 6 7 8 9 10 ...</span></span>
+<span id="cb5-11"><a href="#cb5-11" tabindex="-1"></a><span class="co">#&gt;   ..$ unrestr_est: num [1:36] 0.1234 -0.0453 -0.1617 -0.2026 -0.033 ...</span></span>
+<span id="cb5-12"><a href="#cb5-12" tabindex="-1"></a><span class="co">#&gt;   ..$ restr_est  : num [1:36] 0.0503 -0.0124 -0.0608 -0.0967 -0.1245 ...</span></span>
+<span id="cb5-13"><a href="#cb5-13" tabindex="-1"></a><span class="co">#&gt;   ..$ lower      : num [1:36] -0.282 -0.238 -0.25 -0.285 -0.315 ...</span></span>
+<span id="cb5-14"><a href="#cb5-14" tabindex="-1"></a><span class="co">#&gt;   ..$ upper      : num [1:36] 0.3825 0.2135 0.1281 0.0912 0.0656 ...</span></span>
+<span id="cb5-15"><a href="#cb5-15" tabindex="-1"></a><span class="co">#&gt;  $ restricted_bounds_metadata:List of 8</span></span>
+<span id="cb5-16"><a href="#cb5-16" tabindex="-1"></a><span class="co">#&gt;   ..$ supt_critval      : num 3.17</span></span>
+<span id="cb5-17"><a href="#cb5-17" tabindex="-1"></a><span class="co">#&gt;   ..$ supt_b            : num 3.59</span></span>
+<span id="cb5-18"><a href="#cb5-18" tabindex="-1"></a><span class="co">#&gt;   ..$ degrees_of_freedom: num 4.14</span></span>
+<span id="cb5-19"><a href="#cb5-19" tabindex="-1"></a><span class="co">#&gt;   ..$ K                 : int 18</span></span>
+<span id="cb5-20"><a href="#cb5-20" tabindex="-1"></a><span class="co">#&gt;   ..$ lambda1           : num 22026</span></span>
+<span id="cb5-21"><a href="#cb5-21" tabindex="-1"></a><span class="co">#&gt;   ..$ lambda2           : num 77</span></span>
+<span id="cb5-22"><a href="#cb5-22" tabindex="-1"></a><span class="co">#&gt;   ..$ restr_class       : chr &quot;M&quot;</span></span>
+<span id="cb5-23"><a href="#cb5-23" tabindex="-1"></a><span class="co">#&gt;   ..$ best_fit_model    :List of 5</span></span>
+<span id="cb5-24"><a href="#cb5-24" tabindex="-1"></a><span class="co">#&gt;   .. ..$ estimates_proj: num [1:36] 0.0503 -0.0124 -0.0608 -0.0967 -0.1245 ...</span></span>
+<span id="cb5-25"><a href="#cb5-25" tabindex="-1"></a><span class="co">#&gt;   .. ..$ var_proj      : num [1:36, 1:36] 0.008577 0.005264 0.002701 0.000868 -0.000297 ...</span></span>
+<span id="cb5-26"><a href="#cb5-26" tabindex="-1"></a><span class="co">#&gt;   .. ..$ bic           : num 32</span></span>
+<span id="cb5-27"><a href="#cb5-27" tabindex="-1"></a><span class="co">#&gt;   .. ..$ model_fit_pval: num 0.459</span></span>
+<span id="cb5-28"><a href="#cb5-28" tabindex="-1"></a><span class="co">#&gt;   .. ..$ df            : num 4.14</span></span>
+<span id="cb5-29"><a href="#cb5-29" tabindex="-1"></a><span class="co">#&gt;  $ avg_treatment_effect      :List of 4</span></span>
+<span id="cb5-30"><a href="#cb5-30" tabindex="-1"></a><span class="co">#&gt;   ..$ estimate: num -0.0773</span></span>
+<span id="cb5-31"><a href="#cb5-31" tabindex="-1"></a><span class="co">#&gt;   ..$ se      : num 0.0235</span></span>
+<span id="cb5-32"><a href="#cb5-32" tabindex="-1"></a><span class="co">#&gt;   ..$ lower   : num -0.123</span></span>
+<span id="cb5-33"><a href="#cb5-33" tabindex="-1"></a><span class="co">#&gt;   ..$ upper   : num -0.0313</span></span>
+<span id="cb5-34"><a href="#cb5-34" tabindex="-1"></a><span class="co">#&gt;  $ pointwise_bounds          :List of 3</span></span>
+<span id="cb5-35"><a href="#cb5-35" tabindex="-1"></a><span class="co">#&gt;   ..$ lower  : num [1:36] -0.111 -0.282 -0.401 -0.444 -0.276 ...</span></span>
+<span id="cb5-36"><a href="#cb5-36" tabindex="-1"></a><span class="co">#&gt;   ..$ upper  : num [1:36] 0.3576 0.1912 0.0772 0.0386 0.2105 ...</span></span>
+<span id="cb5-37"><a href="#cb5-37" tabindex="-1"></a><span class="co">#&gt;   ..$ critval: num 1.96</span></span>
+<span id="cb5-38"><a href="#cb5-38" tabindex="-1"></a><span class="co">#&gt;  $ supt_bounds               :List of 3</span></span>
+<span id="cb5-39"><a href="#cb5-39" tabindex="-1"></a><span class="co">#&gt;   ..$ lower  : num [1:36] -0.259 -0.431 -0.552 -0.596 -0.43 ...</span></span>
+<span id="cb5-40"><a href="#cb5-40" tabindex="-1"></a><span class="co">#&gt;   ..$ upper  : num [1:36] 0.506 0.341 0.228 0.191 0.364 ...</span></span>
+<span id="cb5-41"><a href="#cb5-41" tabindex="-1"></a><span class="co">#&gt;   ..$ critval: num 3.2</span></span>
+<span id="cb5-42"><a href="#cb5-42" tabindex="-1"></a><span class="co">#&gt;  - attr(*, &quot;class&quot;)= chr &quot;plausible_bounds&quot;</span></span></code></pre></div>
+<p>The object contains several components. The
+<code>restricted_bounds</code> data frame is identical to that produced
+with the <code>summary()</code> method. The
+<code>restricted_bounds_metadata</code> list stores information about
+the model selection process, including the model class selected (e.g.,
+polynomial or penalized smoothing), the degrees of freedom, and the
+sup-t critical value used in constructing the bounds. The
+<code>avg_treatment_effect</code> component provides the average
+treatment effect estimate, its standard error, and confidence
+interval.</p>
+<p>When arguments <code>include_pointwise</code> and
+<code>include_supt</code> of <code>plausible_bounds()</code> are
+<code>TRUE</code> (the default), the object also contains
+<code>pointwise_bounds</code> and <code>supt_bounds</code> lists with
+the corresponding confidence bounds. Finally, <code>wald_test</code>
+contains test statistics and p-values for testing the joint null
+hypothesis of no treatment effect.</p>
+</div>
+<div id="visualization-with-create_plot" class="section level3">
+<h3>Visualization with <code>create_plot()</code></h3>
+<p>Next let’s plot the results:</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a><span class="fu">create_plot</span>(pb)</span></code></pre></div>
+<div class="figure" style="text-align: center">
+<img role="img" aria-label="Plausible bounds for treatment path estimates with no correlation" src="data:image/png;base64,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" alt="Plausible bounds for treatment path estimates with no correlation" />
+<p class="caption">
+Plausible bounds for treatment path estimates with no correlation
+</p>
+</div>
+<p>The plot displays several types of bounds and statistics, each
+serving a different inferential purpose:</p>
+<p><strong>Unrestricted estimates (black dots)</strong>: The original
+treatment effect estimates <span class="math inline">\(\hat{\beta}_h\)</span> at each horizon.</p>
+<p><strong>Plausible bounds (blue dashed lines)</strong>: These bounds
+provide uniform <span class="math inline">\((1-\alpha)\)</span> coverage
+for the selected restricted estimates, not the true treatment path
+itself. The restricted path is chosen via BIC from the pre-specified
+model universe and represents a data-dependent smoothed approximation to
+the true treatment path.</p>
+<p><strong>Restricted estimates (blue line)</strong>: The restricted
+estimates are the smoothed point estimates under the selected
+regularization.</p>
+<p><strong>Pointwise bounds (gray horizontal bars)</strong>: Standard
+confidence intervals for each horizon separately, constructed as <span class="math inline">\(\hat{\beta}_h \pm z_{1-\alpha/2}
+\sqrt{V_{\beta,hh}}\)</span>.</p>
+<p><strong>Sup-t bounds (gray vertical lines)</strong>: Uniform
+confidence bands that provide <span class="math inline">\((1-\alpha)\)</span> joint coverage of the entire
+treatment path. These are constructed using the supremum of <span class="math inline">\(t\)</span>-statistics from individual estimates.
+Guarantee full-path coverage but can become quite wide.</p>
+<p><strong>Annotations</strong>: The bottom of the plot shows several
+summary statistics. The “No effect p-value” comes from a Wald test of
+the null hypothesis that all treatment effects are zero. The “Average
+effect [CI]” provides the average effect <span class="math inline">\(\bar{\beta} = \frac{1}{H}\sum_h \beta_h\)</span>
+along with its confidence interval.</p>
+</div>
+<div id="example-2-correlated-estimates" class="section level3">
+<h3>Example 2: Correlated Estimates</h3>
+<p>When estimates are correlated across horizons (common in dynamic
+settings), the plausible bounds adapt to the correlation structure and
+will tend to become wider:</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a>pb_corr <span class="ot">&lt;-</span> <span class="fu">plausible_bounds</span>(</span>
+<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a>  <span class="at">estimates =</span> estimates_bighump[<span class="dv">1</span><span class="sc">:</span><span class="dv">12</span>],</span>
+<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a>  <span class="at">var =</span> var_bighump[<span class="dv">1</span><span class="sc">:</span><span class="dv">12</span>, <span class="dv">1</span><span class="sc">:</span><span class="dv">12</span>],</span>
+<span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a>  <span class="at">alpha =</span> <span class="fl">0.05</span></span>
+<span id="cb7-5"><a href="#cb7-5" tabindex="-1"></a>)</span></code></pre></div>
+<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a><span class="fu">create_plot</span>(pb_corr)</span></code></pre></div>
+<div class="figure" style="text-align: center">
+<img role="img" aria-label="Plausible bounds for treatment path estimates with correlated estimates" src="data:image/png;base64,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" alt="Plausible bounds for treatment path estimates with correlated estimates" />
+<p class="caption">
+Plausible bounds for treatment path estimates with correlated estimates
+</p>
+</div>
+</div>
+</div>
+<div id="pre-treatment-periods" class="section level2">
+<h2>Pre-Treatment Periods</h2>
+<p>The package supports designs where some periods occur before
+treatment. This allows testing for pre-trends and distinguishing them
+from treatment effects. When specifying the <code>preperiods</code>
+argument, the function automatically computes two Wald tests: one
+testing <span class="math inline">\(H_0\)</span>: no pre-trends in the
+pre-treatment periods, and another testing <span class="math inline">\(H_0\)</span>: no treatment effect in the
+post-treatment periods. Both p-values appear in the plot
+annotations.</p>
+<div id="specifying-pre-treatment-periods" class="section level3">
+<h3>Specifying Pre-Treatment Periods</h3>
+<p>Use the <code>preperiods</code> argument to indicate how many of the
+initial estimates correspond to pre-treatment periods. Note that period
+0 (the period immediately before treatment) is assumed to be normalized
+to zero and should not be included in the estimates vector:</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a>pb_pre <span class="ot">&lt;-</span> <span class="fu">plausible_bounds</span>(</span>
+<span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a>  <span class="at">estimates =</span> estimates_smooth,</span>
+<span id="cb9-3"><a href="#cb9-3" tabindex="-1"></a>  <span class="at">var =</span> var_smooth,</span>
+<span id="cb9-4"><a href="#cb9-4" tabindex="-1"></a>  <span class="at">alpha =</span> <span class="fl">0.05</span>,</span>
+<span id="cb9-5"><a href="#cb9-5" tabindex="-1"></a>  <span class="at">preperiods =</span> <span class="dv">8</span>  <span class="co"># First 8 elements are pre-treatment periods</span></span>
+<span id="cb9-6"><a href="#cb9-6" tabindex="-1"></a>)</span></code></pre></div>
+<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a><span class="fu">create_plot</span>(pb_pre)</span></code></pre></div>
+<div class="figure" style="text-align: center">
+<img role="img" aria-label="Event study with pre-treatment periods showing pre-trends" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAfgAAAFoCAMAAACMkBkOAAABfVBMVEUAAAAAADoAAGYAOpAAZrY6AAA6ADo6AGY6Ojo6OmY6OpA6ZmY6ZpA6ZrY6kJA6kLY6kNtNTU1NTW5NTY5NbqtNjshZWVlkle1mAABmADpmAGZmOgBmOjpmOmZmOpBmZjpmZmZmZpBmZrZmkLZmkNtmtpBmtrZmtttmtv9uTU1uTY5ubqtujshuq6tuq+SOTU2OTY6ObquOjsiOq+SOyP+QOgCQOjqQOmaQOpCQZjqQZmaQZpCQkGaQkJCQtpCQtraQttuQtv+Q27aQ29uQ2/+goKCmpqapqamrbk2rbo6r5P+2ZgC2Zjq2Zma2ZpC2kDq2kGa2tma2tpC2tra225C229u22/+2/7a2/9u2//++vr7Ijk3Ijm7Ijo7Iq27Iq47IyP/I///bkDrbkGbbtmbbtpDbtrbbttvb25Db27bb29vb2//b/7bb/9vb///kq27kq47k/8jk///r6+v/tmb/yI7/25D/27b/29v/5Kv//7b//8j//9v//+T///821zkWAAAACXBIWXMAAAsSAAALEgHS3X78AAAYUklEQVR4nO2djX/ctnnHL7G6WLK0SJ2zczIrkR23ua6bO7eyMyve5m7XJbXkVW4bdZK9l0h2pnrxObPOWixd8LcXAF+OLw8eAiSIAw/P85HuKPDHBw/55QOCJEj1GFmQ1pt1AGSzMQIfqBH4QI3AB2rNwZ80FkjFv7Zbhw8CL4JIBATencCLIAi8e4EXQXgHPgCBF0EQePcCL4Ig8O4FXgRB4N0LvAjCO/DUuXMrIPDuBF4EQeDdC7wIgsC7F3gRhHfgAxB4EQSBdy/wIggC717gRRAE3r3AiyC8A0+dO7cCAu9O4EUQBN69wIsgCLx7gRdBeAc+AIEXQRB49wIvgiDw7gVeBEHg3Qu8CMIY/EnL9qu2K/DJDmZZuSH4yl2oviC8Xv3B7ILwrqkn8G6CIPDuBQTevotOCAi8fRedEBB4+y46ISDw9l10QgCAP1AI2gvCO/Bhdu4IPIGvW8dBlQD2QODdCQg8pCDwNevoOvgABATevotOCAi8fRc+Cw7KCgJvy4XPghmCBy4UeQd+fjt3BB5VEPiadRB4XwUEHlUQ+Jp1dB38/AoIfIsufBYQ+BZd+Cwg8C268FlA4FEFde5q1kHgfRUQeFRB4GvWQeB9FZTAf/75weelebXr6Dr4+RVQxrfowmdBK+CnCxJ49wK9W+GhgT+oElS78EoAbEQCDxkGHlhf7zt3BF4VS8EIfEmFgT/QCqJ18N9/sfZe/P3DB5qxFKw2eCRa4yAsCsIA//ome7zJv89/XhUKga/ygICfntBbAA94MAf/7QPBnrE3P1m7/CpawNSw97yg74CZ6Qti1AaEpRcptuABptJzCvjCnaLgn8Tg+cebX2C7oLWMV87E6nAp8L6pt5rxjKXflbEUjMCXVC2AL17+tXWMf7nJXm9qxlIwALzeWQyBV1vrGS979ee3XiW9e51YCmYIPsjOnX/gDYzAox4ybTGBDwm8ccaj9RB49wICD3nCoqXOXUlB4IsKhS8Cr/QAgY+Lst2LkgcCryvoHnivM96sfcKDaFdA4CFPzcFT544ReLiOyiDaFRB4yBOBJ/ClSgl8SUHgwc5dH66jMohWBNhGRMEDCxJ4m+ABD4C5Aq8Ckq+DwNcHD6wvIiLwRQ9egi+Rdw4e5QeoUg/BggcCMuvcieuM3QBfvCJK4IVltopxr74fpzyKzTF48Lo3ZbxZxn8OjSrOns55CN6vpr60BXMevAVflfEEXllPtzMeXF+WKeoXVQRe6WGuwJdUcw8+brvz4LU8EHjIOgMezHgCT+DVHjoPHrhJQ+A1PCRTmYOFb+DBlz3ZBF9ezXbAK7ZrQBmPVuU+4zsDvkfggwTf6x30SvOCBV/wKi7iEHiVBwIPB1EWeQV+fpp6dbctF6z/4PUoNwaPbYjyVXj8scvWwRu/j6P2G0Cion6/r/fCFMyX6VtVMKemLx/RUrVTD7ZgxatQ9KzVzh0HP93rFHUrgiiLupPxnWrqa4PPXHVAwQMrECb4yqKOgMcyngUAvgdsiMbg1W9Fz8ZA4LMCx+Az53XhZjwrqbTAg5eogeW8AF8sIvBlrwpfiXHeSBDAcl6Cb6epn0vweuubGHQCrDJ4NfArFPmiGuChDRE8ePWAQqCoMuOBTZC3ZhlfAl9skhQLEnj8Jo1j8Eb7XDp1Ai9YbM4xpzXA97AN4Q48tMW6B95CxqdTpQ4c5tQcfPGGD2W8Sq4yAm9gTsCLQfYdBh9IU18fPFOp+tn7dB0EjxY1B49uiE6DZwS+o+CriyrO4zO3awh8RVGHwZeHpxB4/aJcED1grb0Dn3TuoAFp/fQlGcj6Zi6ZlEVBgs+eUKTWKfCmLVxZ1EHwJleL8x4MwZ9d6X1yZ1gSYtYGePVIRKzIIXglEO8yXq+pn9webA9Ol0ZlqdpaAd98fVlZBIHPF3mX8TY2hA74sw/2twf8oyxVGv60liF4VqnCigh8bfAy48cXZpbxrFLF4LEZjsADF+AKRR0FL47xvbdNEh6vyuRQbQA+eTGSa/ClS+59Mf47E00/snRBObM/vd6c0x+wWD99p18sTy9WxfJ+UmFBn8gz+oN+Sa8FvoYh4NHOOTTwhJVU6US2O5VsTb0dXS9VWOwB60fPL3h5eDc7xtcFDw410+/ctQa+urHJVz0PTf3kdk+avWM80tQ3BA8VNQKPbjEEfEHVSfDGyV5dFVIENfW+g68u6ih4digy3qx3Z2mLFcFXXZ+dTqXHuNDAK2/y18j494f8dG6hrETMJviM11LHHQPfnw/wPSPw6mE9tZr6w1V7nbtm4ItvtoyngLGMsjPbHniNG4PpVBPwMckK8On62wQ/uTMcL7QLHn0fQNZr5qxE5StTJNK+HfC5MyIPwLfS1LPxhRe3e6tlJWJm4PE3gOS8FnrPFe65uAK8xp2usofcabIF8NBQ+5pNvWnDlbGKCzjJ/43H/3+8TfD5Xn0/N8Sy9vo28oCeu+Umov2qq736nL2+yR5vZr5hs9nUF07ncsk2G/CmvroKfjt7OvftA8F8+s2FJycnxd+DdPogKTtI5x+U5k316byp/i8LvsTh1dSXONhX1WMz5ua+LNbTQ31lfgvg8/26JzHwJyl4yNJ9rNbgibwLvTdi4Dt6v9grDCjjM91Dw4zfyY6+KWc8ZEmw9YZL5VwUvbLsSDvM17RXJIr6+c5BDfBGJxS5oq6Cz125MzvGtwOeqe7ByrgV69s3OwUrxHDAipfjwQWTO2PpRN+oSP6/pUYetItYySqu1cve/PmtV5q9+tpNfa8KfOFSTprnya5W3tGNTsHyq4FcO4onbDPyAHy+qdezxgfHLLaSqpc23Qj4QlNf9qAbzUl8B1yt6pc2ZwtNPXRNzmw1YFVq5Yy/0s5NGvRZ8wz4UucumheRVzf1WBD4g6ogeKUqMyyi1WM8ELPhasCq1NoegWPc1CvAa143BYMQJ4Ta0WCrUWg22wQPpHer4M8++ENLGa9TBN+PTzZBE/D9JE0RpOhq9JJBVdWr0Vqvvt2mvo61C346gR97kSAQ8NOuNeaBZ1vJg3PwJkU1R+D4cVsWUFVtfa1LtkmPN+NU4SHNsYr+Xq6ok+Dtj7mzC77q/LoWeKWH9Kiqc5RJp/LntVpnuND/Wm0OHqo6tYrzeD1zCD57OAZUdm/SxODzNeqAz5xl6l3TaiPjwapTA+7HL/AzukFZiRjSRtoHn+/eI9jQm+96/403uYRgdPm3o+And4aHC00fmjQ688i70Bllq9dQN8/4zLHFDLxpU98KePOmfrvxmLuWwTNlN12xvvXB99W3CTDwpthaAQ+pUitn/Kd/eH/Y+DHp+k19Ar5qlFQfbIIVLZxONND7r5UtC1YEg8ffkukBeDbuXfjmfQ9ejFC9IHDBvAH48mroXKYDijqa8XXMJnhWqcpMlO6n2Gzqta7PAkUEXjPGggvTBXMHe4udu/yBRFl15lSvn7mDE3voaz7YmmnBkscD0gdv072v+Nhecuc1iSsrP8npq8GLXt32wN8rd1BR9QXXOuDVF4r6RZI+gM8O6khWY37Aq06N8utrA3zpnCGeyh5bVNF0sqmfPXikc4ddDIn3fYvgAVUu/5TRhAMeG/ziCjxTviTDMJqTaCcCVblmc87AX4lu0pjcj68Y12kPfPVVsPwxseYWAz0YRGMbvIUX/lWDr2PuwOtiM7/aNp0Qe06zxwMsg7fxis92wNtt6lmlCitSdM20PcgWo+Eo8XDA41W1Ab7q6eD8aZN+NNEeU9rUug9NBtbUuwev8T4AxcEejyY5L8hv6typMHDJvVjkXecuG2BqbYM3eveyRfDMbLjUVF5aDeWpgquMbwy+Gxmv1bnTfRGE6jpMuUh1CSjxQOAhqwm+1Gza6NXni4oHe+zan2rXMY3GADxQEgL4+hlvsL46V9uyrXkRvHk0BF4zxryLFl5wOL13AoPPHRCarwaB14yx4KLOglVBVD1TanU1CLxmjAUXBVX+tc9VvrCbNErwlldjTsGfAHZQnqpdlPcqwMTzYlq13NsMECvqGarKIpv1QEUZMwQPmVmqqE/tSxlfHEZg5xEqtCgdiGG6IEu6EFUZD/1TKLOM17iK272mftq5Kw9pZwes4k0V1sBrXwDITjQHnxnqGy748rUTxBc0OLoBeJOqMxM9rWM89N/A8vKqY3wvv9bK1SjHnJrX4OUXOiC9+HpQe+Drr0adzh3Lz/OxcwdZS019DV92wFf/K1OsKEDw9f4bZs6F0n1xQfieuxXw9d6Tlk4FCB4NSOOpKlPw4CNU0AEBe3rJGXhohRTz5gm8znOUJuCZ6hEq04zXeW+WURGBz02h4LN9coV7cEEL4IunRgTewGw29RY7d1pjluYNPH5eO7W56dWXh1FojlKkpr6++QG++CSN0X83rVgNk/MVO+BNOqRAUTjggSdpTP7JpcXVmFHGlz10C7zKvZYv7UeoIPDRZZvsauBvsXANviKasoeAwOv36ktNvWKwpX7V6RRlvDLGVsGj/91LWSQvCdh5EozAK2N0kfFmD1RMH5yqXI2TclEJ/LRVzuyG0Aop5nUXfL0+qc3z+GR4lZ4H+eSU3v4LgM+HShkPqZhCZR28nKhxW53AG1ht8IALH27LEnhNcwS+1n+GReX6HjoIHtxcqXkHXuU+P2UOHnr2ETrtnx/weD1Bgc909IuvDqtcDQIPWBfACyuCN/BA4CHrCvgGHgg8ZDbBA507wIVqlRyCB98zQeANV9cMPLjNGRIEZXzJbIDXHPNhD3zLGY+fNhJ4tKoug6eM1zWb4Ksrwnx1H3xaB4GHXBiCRz10GjxgMwGfLwJUBi5UKszXHILHexyAWQH//Rdr78XfP3ygURUWGYFHivI2+4x/fZM93uTf5z/H4rQJvpXOXWL1b/OEBv7bB4I9Y29+snb5VbQAYIr3mFQXAfYrbCb+bg8dle13tRi4RxfERHpOsQVBQ8E/icHzjze/0NjH8kWACrXWM56a+lwVwiDwj9cu/1cMnrH0G60Ki6zb4PNVYO67D55Nj/EvN9nrTY2qsMj0wKNG4DU82OvVn996lfTuq6rCIusieFUVmPtZg089NAGvZ56B1wrCe/CAnMB7Cj46WyTwkAo1S507rSBml/HgMxaqOpB6qj0QeNRDK+BRm2fwKhVqleDTOgi8jgcCDxR1Gbx6BFLeQ6fA6wnCBj+XGa8nsAe+eN+GwBuYDniN5skyeOUw2IIHyvja1uWMJ/ANzH3nTk+AbDHN932jVRD4DoIPIuN1BATeHDxgBF6lqgzGC/C1YwgMvF5VNjt3egIj8PiLlDVjIPCAeQ6eMr6mEXhG4EHzAjxwJYDAN7NudO4IfEFA4Al8TSPwrCXwrXgg8AS+oVHnjhF40Ag8EpdBHXY8EHgC39AIPCPwoFHnDonLoA47Hgi8VfBaAgIPuSDwOi4IPCrwFXxzF3MI3qaAwFcLtMHrvL6l6t0sPljtl/R4YTZCNQRfuQspzX3GYwLVnQ/KeFMj8LqC0MDrbRCbnTtDQYfA2xMQeAJf0wi8roDAQwoC71bgDfgZCgh8LZuzDdKiwIsgCLx7gRdBEHj3Ai+C8A78DDt3rgReBEHg3Qu8CILAuxd4EQSBdy/wIgjvwAcg8CIIAu9e4EUQBN69wIsgCLx7gRdBeAeeOnduBQTencCLIAi8e4EXQRB49wIvgvAOfAACL4Ig8O4FXgRB4N0LvAiCwLsXeBGEd+Cpc+dWQODdCbwIgsC7F3gRBIF3L/AiCHvgyTppBD5QI/CBGoEP1Ah8oEbgAzUCH6i5AP/mp6+aLP79F2vvNQvg5WZTJ9zDy7W1tZu1HZz/bO0vvmq0KeI14JE08sA/LosYHID//ovLjcC/vsmePGji4PHapnDyuP4mEx64/cdXtT2IPedmo00RbYY4kvoe+IfcdxyAf/m3txqB57vOr+tvcZ5s/83X9NsHYr2beGANHEh7vdlwU/DNEEfSwIM78G9++n8NwZ//rHlT/6QJ+LiBbZDw3M5vvWq2KaLN0AS89PAyOmC1DP7x2uX/bHRsjKxhrjXN+Ghzv/mbJjGc/91XDbsJ0WZolPHcAz/gvBQxuOjcnTfL+JebFsA3O8bLzd0oiDd/LZuLBpsi3gwNwEsP4kO0HB0An/RD65uVXn2zXHscJXuDTRFvhma9+suv4tMLOo8P1Qh8oEbgAzUCH6gR+EAtSPDjXq/31rBcfvbhKPo8XRo5D8qxhQl+AS6PeAdAnQUN/nBV/vL0X2Cnl670Fia3exdGTHweLx0v/lXv3du9ePYcWpjgeVN/QbTnkztDkd/bg9N39s8+2E8z/nTp+M+Gp/xn6VjOnnXALViY4KMc3hmersidoLc63QkS8OKD/zyVs2cbbisWMvjxAs/laFoNfi7beRY2+LP19X3GG/TJ7YES/LGcPdtwW7EwwYv2m9PcXoj+WIgz/uwK79wx/nmcgh9R545srozAB2oEPlAj8IEagQ/UCHygRuADNQIfqBH4QI3AB2oEPlAj8IEagQ/UCHygRuADNQIfqBH4QI3AB2oEPlAj8IEagQ/UCHygRuADNQIfqM0F+F5hLcQDE2/vR5Pxc2/fjdj0QYqoYFx4JO47zaejT39QfJwucp6tSdqhz0/gzAN4gTNXIBjksUavPMiURQVlSd76OYsLT1cYm9wZKpbM/EHgWzYFePm4+3h1LLL/UD4HFYE/uxIV8FmXfvD2I/4Hz+G3hryEz7kwkrNjRxj4qVj4uvj2I1Gh/COZc5HAt2xwU3+4yg5XOd0FnnpxxkflAzb5X17AZ10YHYq5vHWWEj5nvCpnY7XFTf1ULHwt8D/4fjVeyLjx+rn6uQBftCizd4Y8OSWOFHyS8W8NI/CrTM7lqdoTkm1OdEHOxrzzjJdvU0jF0lfEWjb1cg6vnZp61xYBTjK+CF5O5MBzSNtxxmeWV5lo6mUzkvMVZfzp0jexG8r4GVgELjnGRzkdPxHNG+lD0d7zgil4Xr7Bj9Aif+PZmHcBnm2vTsXSl/C0zdM/cUPHeDIvjcAHagQ+UCPwgRqBD9QIfKBG4AM1Ah+oEfhAjcAHagQ+UCPwgRqBD9QIfKBG4AM1Ah+oEfhAzSH48cWLi8lgtsJwxsln4Jj2o9zYt8nu4p74Phyw3cVf5l2vMvYwO+D56o+ufgJXpfIrPpMaMvM+RYfflWs6Wtx7dvXiJ2z88c5Kyf/Rxsa1Lf775dbynpROV+rf9id3L/1yImcUo5KFXLC1/GXqtLG5BD/g23GfjcQG4tPRBGPP+eq9+Gz0XcTneSqfPE8ACRnfMY4Gcv84vTrgU/+Q21PGbw3F2MqIsXB/Y3xD/hVXpeFXfO4OinvgeCMefiddj8TCbDJi6poOB2Jk1s5wvHp2nUW+pv5H7PQ6X4HrR2J8ZjRoLyqe3F3cPxxOPr03TIflZ6LihS+4QCz1zfXmHCJzC/7sw99cuj9efnT9cDWZWH60/PT67tLuj3du8M22/NtlvuIP98+uj1d+u7w7PBpOPnvKZaf35ajZh/u8cXg6eHhvMZ+I4x9/OOIbm/saMf557fDPf/OuWCyqaqTjV3x+JKey9vDf/34klxKOeMR8YR7tO4/4nwyuaRDtVQK8cM6y/nnS8hUQv7s34uct4pUaiXo5dDmjtNTuDSng32edBL+4cW2Pb5adj393594gntjgBLb2+W69fH8k22BeuMfTaDD5mu8NEtBdLhMbk686/zkajgfbA9F0fP27vehH7FPj1Z1htKEi9+OB+F7cl/ubjl/xsyG/Mn7P1v/p7kAsFYXKxMI82k8/kotCNWXBi2/uZup/n7cOTPyyP14T+0g6UwYhn84RM4pLyUKh+uO1rma8RPDwX55//XQQT+zG4J+/eLoSzf3y+WiydW20c//FZxGgLS4byUV5skx2N64u3ZXZ8N3zUfQjXe9cjMFH7scD8c31/xODr/ArP+/JqYzfw0+eH6+IpaJQmVhYgN+Qi0I1HQ5Ef0N8RuC5m6n/fR6eCPGZDPRwkM6UjdH6XjyjsNQ/xokvZv5zl8Gfrt9bGS9tRROCwPH6vaXd5bui9VvceldID1fZ0cdbi/eGvJVYOhZ6PvP/1+/ekCkzOF3fWim6Pnt/eLp+lxdL9wMhurdyKhZZ2tPxKz7Fb9atZLIz5EtFocqFf7/+0Tu/538qauK74KWPVmTGjyNnU/+inRK/XPxu3NQnK/Vwf+fSxrVjPqO0VKR+uC++O9nUa9hRRR/aB7/P9hTnINKmT89UMlI8aHN2H1lmXsE/26vWzNovb/kRb8+SmdNuWqXUoO5Kp9rmF3gyZ0bgAzUCH6gR+ECNwAdqfwK5Zx1X3tejdAAAAABJRU5ErkJggg==" alt="Event study with pre-treatment periods showing pre-trends" />
+<p class="caption">
+Event study with pre-treatment periods showing pre-trends
+</p>
+</div>
+<p>The vertical dashed line at event time 0 separates pre- and
+post-treatment periods. Pre-treatment estimates appear at negative
+horizons, revealing any pre-existing trends. The plausible bounds and
+restricted estimates are only computed for the post-treatment periods,
+since the goal is inference on the treatment effect path.</p>
+<p>The annotations now include both Wald test p-values. The “Pretrends
+p-value” tests whether the pre-treatment coefficients are jointly zero—a
+rejection indicates violations of parallel trends. The “No effect
+p-value” tests whether the post-treatment coefficients are jointly
+zero.</p>
+</div>
+</div>
+<div id="customizing-plots" class="section level2">
+<h2>Customizing plots</h2>
+<p>The <code>create_plot()</code> function provides a few arguments to
+customize which elements appear in the plot. The
+<code>show_annotations</code> argument controls whether the Wald test
+results and average treatment effect are displayed at the bottom. The
+<code>show_supt</code> and <code>show_pointwise</code> arguments control
+whether sup-t and pointwise bounds are included. For example, displaying
+only the plausible and pointwise bounds:</p>
+<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" tabindex="-1"></a><span class="fu">create_plot</span>(pb, <span class="at">show_annotations =</span> <span class="cn">FALSE</span>, <span class="at">show_pointwise =</span> <span class="cn">FALSE</span>, <span class="at">show_supt =</span> <span class="cn">FALSE</span>)</span></code></pre></div>
+<div class="figure" style="text-align: center">
+<img role="img" aria-label="Customized plot showing only point estimates and restricted bounds" src="data:image/png;base64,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" alt="Customized plot showing only point estimates and restricted bounds" />
+<p class="caption">
+Customized plot showing only point estimates and restricted bounds
+</p>
+</div>
+</div>
+<div id="parallel-processing" class="section level2">
+<h2>Parallel Processing</h2>
+<p>For datasets with many horizons, the restricted bounds calculation
+can be time-consuming due to the model selection procedure. The
+<code>parallel</code> argument enables parallel computation across the
+model universe. Use <code>n_cores</code> to specify the number of cores
+(the default uses all available cores minus one):</p>
+<div class="sourceCode" id="cb12"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" tabindex="-1"></a>pb_parallel <span class="ot">&lt;-</span> <span class="fu">plausible_bounds</span>(</span>
+<span id="cb12-2"><a href="#cb12-2" tabindex="-1"></a>  <span class="at">estimates =</span> estimates_smooth,</span>
+<span id="cb12-3"><a href="#cb12-3" tabindex="-1"></a>  <span class="at">var =</span> var_smooth,</span>
+<span id="cb12-4"><a href="#cb12-4" tabindex="-1"></a>  <span class="at">alpha =</span> <span class="fl">0.05</span>,</span>
+<span id="cb12-5"><a href="#cb12-5" tabindex="-1"></a>  <span class="at">parallel =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb12-6"><a href="#cb12-6" tabindex="-1"></a>  <span class="at">n_cores =</span> <span class="dv">4</span></span>
+<span id="cb12-7"><a href="#cb12-7" tabindex="-1"></a>)</span></code></pre></div>
+</div>
+<div id="references" class="section level2">
+<h2>References</h2>
+<ul>
+<li>Freyaldenhoven, S. and Hansen, C. (2026). “(Visualizing) Plausible
+Treatment Effect Paths.” Federal Reserve Bank of Philadelphia and
+University of Chicago.</li>
+<li>Berk, R., Brown, L., Buja, A., Zhang, K., and Zhao, L. (2013).
+“Valid post-selection inference.” <em>Annals of Statistics</em>,
+41(2):802-837.</li>
+</ul>
+</div>
+
+
+
+<!-- code folding -->
+
+
+<!-- dynamically load mathjax for compatibility with self-contained -->
+<script>
+  (function () {
+    var script = document.createElement("script");
+    script.type = "text/javascript";
+    script.src  = "https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML";
+    document.getElementsByTagName("head")[0].appendChild(script);
+  })();
+</script>
+
+</body>
+</html>
